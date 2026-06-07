@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>파동 연출 스튜디오</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c141d; --panel:#152233; --panel2:#1c2c40; --line:#2a3d57;
+    --ink:#eaf2f8; --muted:#8da6c0; --amber:#ffb02e; --amber-d:#c97f00;
+    --wave:#34e0d0; --red:#ff5d5d; --ok:#39d98a; --bad:#ff6b6b;
+    --font:'Pretendard',system-ui,-apple-system,sans-serif; --mono:'Pretendard',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);color:var(--ink);
+    background:radial-gradient(1200px 600px at 80% -10%,#1d3148 0%,transparent 60%),
+      radial-gradient(900px 500px at -10% 110%,#20283a 0%,transparent 55%),var(--bg);
+    min-height:100vh;padding:22px 16px 48px;line-height:1.45}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .clap{font-size:38px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+  header h1{font-size:clamp(22px,3.4vw,30px);font-weight:800;letter-spacing:-.5px}
+  header h1 b{color:var(--amber)}
+  header p{color:var(--muted);font-size:14px;margin-top:3px}
+
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tab{flex:1;padding:13px 10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:13px;font-weight:700;font-size:15px;cursor:pointer;transition:.18s;display:flex;align-items:center;justify-content:center;gap:8px}
+  .tab:hover{border-color:#3a5577;color:var(--ink)}
+  .tab.active{background:linear-gradient(180deg,#27425f,#1c2c40);color:#fff;border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset,0 8px 20px rgba(0,0,0,.35)}
+
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:9px 14px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;transition:.15s;font-family:inherit}
+  .btn:hover{border-color:#46668c;transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(180deg,var(--amber),var(--amber-d));border-color:var(--amber);color:#211500}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+  .brief{background:linear-gradient(180deg,#23344b,#192739);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .brief .who{color:var(--amber);font-weight:800;font-size:13px;letter-spacing:.5px}
+  .brief .want{font-size:16px;font-weight:700;margin-top:4px}
+  .brief .desc{color:var(--muted);font-size:13px;margin-top:5px}.brief .desc b{color:var(--wave)}
+
+  /* quiz */
+  .graphs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .gbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .glab{font-weight:800;font-size:13.5px;margin-bottom:8px}
+  .gbox canvas{display:block;width:100%;height:auto;border-radius:8px;background:#0a1019}
+  .quiz{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  .field{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative}
+  .field label{font-weight:800;font-size:15px;min-width:50px}
+  .field input{flex:1;min-width:60px;background:#0e1722;border:1.5px solid var(--line);border-radius:9px;color:#fff;font-family:var(--mono);font-size:20px;font-weight:700;padding:8px 10px;text-align:center;outline:none}
+  .field input:focus{border-color:var(--amber)}.field input.ok{border-color:var(--ok)}.field input.bad{border-color:var(--bad)}
+  .field span{color:var(--muted);font-weight:700;font-size:14px}
+  .field .mk{position:absolute;top:8px;right:10px;font-size:16px;font-weight:800}.field .mk.ok{color:var(--ok)}.field .mk.bad{color:var(--bad)}
+  .qbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .score{margin-left:auto;color:var(--muted);font-size:14px;font-weight:700}.score b{font-family:var(--mono);font-size:20px;color:var(--amber);margin:0 3px}
+  .verdict{margin-top:14px;padding:14px 16px;border-radius:12px;font-weight:700;display:none}.verdict.show{display:block}
+  .verdict.win{background:#0f2018;border:1px solid var(--ok);color:var(--ok)}.verdict.lose{background:#2a1518;border:1px solid var(--bad);color:#ffb4b4}
+  .verdict small{display:block;color:var(--muted);font-weight:600;font-size:12.5px;margin-top:5px}
+
+  /* director log */
+  #dirPane{display:none}
+  .scene{background:linear-gradient(135deg,#1b2c40,#142133);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;margin-bottom:12px;position:relative;overflow:hidden}
+  .scene .stag{position:absolute;top:12px;left:16px;color:var(--amber);font-size:12px;font-weight:800}
+  .scene .emoji{font-size:48px}
+  .scene h2{font-size:21px;font-weight:800;margin-top:4px}
+  .scene p{color:var(--muted);font-size:13.5px;margin-top:5px;max-width:560px;margin-inline:auto}
+  .scenebar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .scenebar input{flex:1;min-width:180px;background:#0e1722;border:1px solid var(--line);border-radius:10px;color:#fff;padding:9px 12px;font-family:inherit;font-size:14px;outline:none}
+  .scenebar input:focus{border-color:var(--amber)}
+
+  .preview{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:14px}
+  .preview .plab{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .preview canvas{display:block;width:100%;height:auto;border-radius:8px;background:linear-gradient(180deg,#0a1019,#0d1622)}
+
+  .dctrl{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 16px;margin-bottom:10px}
+  .dctrl .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .dctrl .name{font-weight:800;font-size:15px}.dctrl .name em{font-style:normal;color:var(--muted);font-weight:600;font-size:12px;margin-left:6px}
+  .dctrl .val{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--wave)}
+  input[type=range]{-webkit-appearance:none;width:100%;height:8px;border-radius:6px;background:linear-gradient(90deg,#2a3d57,#3a5577);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfe6f5 40%,#7aa6c8);border:2px solid #0c141d;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#dfeaf3;border:2px solid #0c141d;cursor:pointer}
+
+  /* guided intent */
+  .intent{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:4px 0 14px}
+  .intent>.ititle{font-weight:800;font-size:15px;margin-bottom:4px}
+  .intent>.isub{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+  .qrow{margin-bottom:11px}
+  .qrow label{display:block;font-weight:700;font-size:13.5px;margin-bottom:5px}
+  .qrow label .num{display:inline-block;background:var(--amber);color:#211500;border-radius:6px;font-size:11px;padding:1px 7px;margin-right:6px;font-weight:800}
+  .qrow textarea,.qrow input{width:100%;background:#0e1722;border:1.5px solid var(--line);border-radius:9px;color:#fff;font-family:inherit;font-size:14px;line-height:1.5;padding:9px 11px;outline:none}
+  .qrow textarea{min-height:54px;resize:vertical}
+  .qrow textarea:focus,.qrow input:focus{border-color:var(--amber)}
+  .warn{color:#ffb4b4;font-size:12.5px;margin-top:4px;display:none}.warn.show{display:block}
+
+  .dbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .toast{margin-left:auto;color:var(--ok);font-weight:700;font-size:13px;opacity:0;transition:.3s}.toast.show{opacity:1}
+
+  /* journal */
+  #journal{margin-top:22px}
+  #journal .jhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  #journal h2{font-size:18px;font-weight:800}
+  #journal .jhead input{background:#0e1722;border:1px solid var(--line);border-radius:9px;color:#fff;padding:7px 11px;font-family:inherit;font-size:14px;outline:none}
+  #journal .jhead input:focus{border-color:var(--amber)}
+  #journal .count{color:var(--muted);font-size:13px;margin-left:auto}
+  .empty{color:var(--muted);font-size:14px;background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:20px;text-align:center}
+  .entry{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;margin-bottom:12px}
+  .entry .et{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15.5px;margin-bottom:8px}
+  .entry .et .no{background:var(--amber);color:#211500;border-radius:7px;font-size:12px;padding:2px 8px}
+  .entry .del{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px}.entry .del:hover{color:var(--bad)}
+  .entry .vals{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .entry .chip{background:#0e1722;border:1px solid var(--line);border-radius:8px;padding:5px 11px;font-size:13px;font-weight:700}
+  .entry .chip b{font-family:var(--mono);color:var(--wave);margin-left:4px}
+  .entry .sceneimg{display:block;width:100%;border-radius:11px;border:1px solid var(--line);margin-bottom:10px}
+  .entry .rrow{display:flex;gap:8px;font-size:13.5px;margin:6px 0;align-items:flex-start}
+  .entry .rk{flex:0 0 auto;background:#101b29;border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-weight:700;font-size:12px;color:var(--amber);white-space:nowrap}
+  .entry .rv{color:#d7e6ef;white-space:pre-wrap}
+
+  .vnote{margin-top:16px;font-size:12.5px;color:var(--muted);text-align:center}.vnote b{color:var(--wave)}
+  @media(max-width:600px){.graphs{grid-template-columns:1fr}.quiz{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="clap">🎬</div>
+    <div>
+      <h1>파동 연출 <b>스튜디오</b></h1>
+      <p>당신은 영화의 특수효과팀. 그래프를 읽어 파도를 재현하고, 장면에 맞는 파도를 직접 연출하세요.</p>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-mode="quiz">🎯 파형 판독 미션</button>
+    <button class="tab" data-mode="dir">🎬 연출 회의 — 연출일지</button>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <div id="quizPane">
+    <div class="brief">
+      <div class="who">🎬 감독의 콘티 (랜덤 출제)</div>
+      <div class="want">감독이 그려 온 파도입니다. 그래프를 읽고 진폭·파장·주기를 정확히 적어 제출하세요.</div>
+      <div class="desc"><b>파장</b>은 변위–거리 그래프, <b>주기</b>는 변위–시간 그래프에서 읽습니다. 진폭은 두 그래프에서 같습니다.</div>
+    </div>
+    <div class="graphs">
+      <div class="gbox"><div class="glab">📐 공간에서 본 파도 &nbsp;<span style="color:var(--muted);font-weight:600">변위–거리</span></div><canvas id="gSpace" width="460" height="240"></canvas></div>
+      <div class="gbox"><div class="glab">⏱️ 한 점의 움직임 &nbsp;<span style="color:var(--muted);font-weight:600">변위–시간</span></div><canvas id="gTime" width="460" height="240"></canvas></div>
+    </div>
+    <div class="quiz">
+      <div class="field"><label>진폭 A</label><input id="qA" type="number" step="0.1" placeholder="?"><span>cm</span><i class="mk" id="kA"></i></div>
+      <div class="field"><label>파장 λ</label><input id="qL" type="number" step="0.1" placeholder="?"><span>cm</span><i class="mk" id="kL"></i></div>
+      <div class="field"><label>주기 T</label><input id="qT" type="number" step="0.1" placeholder="?"><span>s</span><i class="mk" id="kT"></i></div>
+    </div>
+    <div class="qbar">
+      <button class="btn primary" id="submitBtn">제출하기</button>
+      <button class="btn" id="nextBtn" style="display:none">다음 문제 ▶</button>
+      <div class="score">🏆 맞힌 문제 <b id="score">0</b>/ <span id="tries">0</span></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <!-- ============ DIRECTOR LOG ============ -->
+  <div id="dirPane">
+    <div class="brief">
+      <div class="who">🧩 연출 회의 — 모둠 창작 과제</div>
+      <div class="want">감독이 의뢰한 장면입니다. 이 느낌을 가장 잘 살릴 파도를 <b style="color:var(--wave)">자유롭게 상상</b>해 연출하세요.</div>
+      <div class="desc">정답은 없습니다 — 슬라이더로 진폭·파장·진동수를 정하고, 아래 도움 질문을 따라 <b>연출 의도</b>를 적어 일지에 남기면 됩니다.</div>
+    </div>
+
+    <div class="scene">
+      <div class="stag" id="sStage">SCENE</div>
+      <div class="emoji" id="sEmoji">🎬</div>
+      <h2 id="sTitle"></h2>
+      <p id="sDesc"></p>
+    </div>
+    <div class="scenebar">
+      <button class="btn" id="sceneBtn">🎲 다른 장면</button>
+      <input id="customScene" placeholder="또는 우리가 정한 장면을 직접 입력…">
+      <button class="btn" id="customBtn">✏️ 이 장면으로</button>
+    </div>
+
+    <div class="preview">
+      <div class="plab">🎞️ 우리 모둠의 연출 미리보기 (빨간 점 = 매질, 제자리에서 위아래로만)</div>
+      <canvas id="prev" width="880" height="170"></canvas>
+    </div>
+
+    <div class="dctrl"><div class="top"><span class="name">진폭 <em>파도 높이</em></span><span class="val" id="vA">20 cm</span></div>
+      <input type="range" id="dA" min="5" max="50" step="1" value="20"></div>
+    <div class="dctrl"><div class="top"><span class="name">파장 λ <em>마루 간격</em></span><span class="val" id="vL">60 cm</span></div>
+      <input type="range" id="dL" min="20" max="120" step="2" value="60"></div>
+    <div class="dctrl"><div class="top"><span class="name">진동수 f <em>진동 빠르기</em></span><span class="val" id="vF">0.8 Hz</span></div>
+      <input type="range" id="dF" min="0.2" max="2.0" step="0.1" value="0.8"></div>
+
+    <div class="intent">
+      <div class="ititle">✍️ 연출 의도 적기</div>
+      <div class="isub">아래 질문에 차례로 답하면 자연스럽게 연출 의도가 완성됩니다.</div>
+      <div class="qrow"><label><span class="num">1</span>이 장면은 어떤 상황인가요?</label>
+        <textarea id="rSit" placeholder="무엇이 보이고 어떤 일이 벌어지는 장면인지 적어 보세요."></textarea></div>
+      <div class="qrow"><label><span class="num">2</span>진폭은 왜 크게(또는 작게) 정했나요?</label>
+        <textarea id="rAmp" placeholder="예) 파도가 사납고 거칠어 보여야 해서 진폭을 크게 했다."></textarea></div>
+      <div class="qrow"><label><span class="num">3</span>파장과 진동수는 왜 그렇게 정했나요?</label>
+        <textarea id="rWave" placeholder="예) 촘촘하고 빠른 느낌을 주려고 파장은 짧게, 진동수는 높게 했다."></textarea></div>
+      <div class="qrow"><label><span class="num">4</span>이 장면의 분위기를 한 단어로?</label>
+        <input id="rMood" placeholder="예: 고요함 / 긴박함 / 신비로움 / 평화로움"></div>
+      <div class="warn" id="warn">1~3번 질문에 한 줄이라도 답해야 기록할 수 있어요!</div>
+    </div>
+
+    <div class="dbar">
+      <button class="btn primary" id="recBtn">📓 연출일지에 기록</button>
+      <button class="btn" id="clearBtn">🗑️ 일지 비우기</button>
+      <span class="toast" id="toast">✓ 기록되었습니다</span>
+    </div>
+
+    <div id="journal">
+      <div class="jhead">
+        <h2>🎬 특수효과팀 연출일지</h2>
+        <input id="crew" placeholder="모둠명 / 이름">
+        <span class="count" id="jcount">기록 0건</span>
+      </div>
+      <div id="entries"></div>
+    </div>
+  </div>
+
+  <div class="vnote">파동에서 옆으로 옮겨가는 건 매질이 아니라 진동(과 에너지)입니다 — 미리보기의 <b>빨간 점</b>은 제자리에서만 움직여요.</div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+
+  /* ================= QUIZ ================= */
+  const sx=$('gSpace').getContext('2d'), tx=$('gTime').getContext('2d');
+  const GW=460,GH=240,PAD={l:44,r:14,t:14,b:30},YMAX=5;
+  let prob=null,solved=false,score=0,tries=0;
+  function drawGraph(c,cfg){
+    const pw=GW-PAD.l-PAD.r,ph=GH-PAD.t-PAD.b;
+    const X=v=>PAD.l+(v/cfg.xmax)*pw,Y=v=>PAD.t+(1-(v+YMAX)/(2*YMAX))*ph;
+    c.clearRect(0,0,GW,GH);c.lineWidth=1;c.font='11px Pretendard,sans-serif';c.textAlign='center';c.textBaseline='top';
+    for(let v=0;v<=cfg.xmax+0.001;v+=cfg.xstep){c.strokeStyle=(v===0)?'#5a7493':'#23344a';c.beginPath();c.moveTo(X(v),PAD.t);c.lineTo(X(v),PAD.t+ph);c.stroke();c.fillStyle='#8da6c0';c.fillText(String(v),X(v),PAD.t+ph+5);}
+    c.textAlign='right';c.textBaseline='middle';
+    for(let v=-YMAX;v<=YMAX;v++){c.strokeStyle=(v===0)?'#5a7493':'#23344a';c.beginPath();c.moveTo(PAD.l,Y(v));c.lineTo(PAD.l+pw,Y(v));c.stroke();c.fillStyle='#8da6c0';c.fillText(String(v),PAD.l-6,Y(v));}
+    c.fillStyle='#a7becf';c.textAlign='right';c.textBaseline='alphabetic';c.font='bold 11px Pretendard,sans-serif';c.fillText(cfg.unit,PAD.l+pw,PAD.t+ph+18);
+    c.save();c.translate(13,PAD.t+ph/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText('변위(cm)',0,0);c.restore();
+    c.beginPath();for(let px=0;px<=pw;px++){const xv=px/pw*cfg.xmax,yv=cfg.fn(xv);const X2=PAD.l+px,Y2=Y(yv);px===0?c.moveTo(X2,Y2):c.lineTo(X2,Y2);}
+    c.lineWidth=3.5;c.strokeStyle='#34e0d0';c.shadowColor='rgba(52,224,208,.5)';c.shadowBlur=10;c.stroke();c.shadowBlur=0;
+  }
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  function newProblem(){
+    prob={A:pick([2,3,4]),lam:pick([4,6,8]),T:pick([2,3,4])};
+    drawGraph(sx,{xmax:16,xstep:2,unit:'거리(cm)',fn:x=>prob.A*Math.cos(2*Math.PI*x/prob.lam)});
+    drawGraph(tx,{xmax:8,xstep:1,unit:'시간(s)',fn:t=>prob.A*Math.cos(2*Math.PI*t/prob.T)});
+    ['qA','qL','qT'].forEach(id=>{$(id).value='';$(id).classList.remove('ok','bad');});
+    ['kA','kL','kT'].forEach(id=>{$(id).textContent='';$(id).className='mk';});
+    $('verdict').className='verdict';$('verdict').innerHTML='';$('nextBtn').style.display='none';$('submitBtn').disabled=false;solved=false;
+  }
+  function gradeField(i,m,a){const inp=$(i),raw=inp.value.trim(),val=parseFloat(raw);const ok=raw!==''&&Math.abs(val-a)<0.001;
+    inp.classList.toggle('ok',ok);inp.classList.toggle('bad',!ok);const mk=$(m);mk.textContent=ok?'✓':'✗';mk.className='mk '+(ok?'ok':'bad');return ok;}
+  $('submitBtn').onclick=()=>{
+    if(!prob)return;tries++;$('tries').textContent=tries;
+    const a=gradeField('qA','kA',prob.A),l=gradeField('qL','kL',prob.lam),t=gradeField('qT','kT',prob.T),v=$('verdict');
+    if(a&&l&&t){if(!solved){score++;$('score').textContent=score;solved=true;}
+      v.className='verdict show win';v.innerHTML='🎉 정답! 컷, 오케이! 특수효과팀이 정확히 재현할 수 있습니다.<small>진폭=마루 높이, 파장=거리 그래프의 마루~마루, 주기=시간 그래프의 한 번 반복 길이.</small>';
+      $('nextBtn').style.display='inline-block';$('submitBtn').disabled=true;
+    }else{v.className='verdict show lose';const w=[!a?'진폭':null,!l?'파장':null,!t?'주기':null].filter(Boolean).join(', ');
+      v.innerHTML=`❌ 아직 정확하지 않아요. <b>${w}</b> 값을 다시 읽어 보세요.<small>파장은 왼쪽(거리) 그래프, 주기는 오른쪽(시간) 그래프에서 마루와 마루 사이를 재면 됩니다.</small>`;}
+  };
+  $('nextBtn').onclick=newProblem;
+  ['qA','qL','qT'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('submitBtn').click();}));
+
+  /* ================= DIRECTOR LOG ================= */
+  const PAL={
+    dawn:{sky:['#ffd9a0','#bcd6ea'],water:['#3aa0ad','#1d5f6b'],orb:'#ffcf6e',orbY:60,stars:false},
+    storm:{sky:['#46505e','#222c38'],water:['#2a525f','#142b34'],orb:null,orbY:0,stars:false},
+    deep:{sky:['#7fb0d6','#cfe7f5'],water:['#1f6f8c','#0e3d52'],orb:'#fff3d0',orbY:55,stars:false},
+    bright:{sky:['#bfecff','#eafaff'],water:['#2bc2d6','#1382a0'],orb:'#ffe27a',orbY:55,stars:false},
+    night:{sky:['#241f52','#0a0a1f'],water:['#1c2c5a','#0a1430'],orb:'#cfd6ff',orbY:55,stars:true},
+    fire:{sky:['#6a2a36','#2a1018'],water:['#7a2a22','#3a120f'],orb:'#ff7a3c',orbY:60,stars:false},
+    ice:{sky:['#d6ecf4','#eef8fc'],water:['#86bccb','#4f8497'],orb:'#ffffff',orbY:55,stars:false}
+  };
+  const scenes=[
+    {e:'🌅',t:'새벽의 고요한 호수',d:'바람 한 점 없는 새벽. 수면이 거의 멈춘 듯 잔잔하게 일렁인다.',p:'dawn'},
+    {e:'⛈️',t:'폭풍우 치는 밤바다',d:'거센 비바람 속, 배가 사정없이 흔들린다.',p:'storm'},
+    {e:'🌊',t:'멀리서 밀려오는 거대한 너울',d:'쓰나미 직전. 길고 완만한 거대한 물벽이 천천히 다가온다.',p:'deep'},
+    {e:'💧',t:'웅덩이에 떨어진 빗방울',d:'작은 빗방울이 떨어져 촘촘한 동심원이 빠르게 퍼져 나간다.',p:'deep'},
+    {e:'🏝️',t:'해변에 부서지는 파도',d:'일정한 간격으로 밀려와 모래를 적시고 부서진다.',p:'bright'},
+    {e:'🐋',t:'고래가 지나간 자리',d:'거대한 몸이 남긴, 깊고 느리게 출렁이는 물결.',p:'deep'},
+    {e:'🛶',t:'카누가 지나간 항적',d:'잔잔한 호수에 길게 갈라지며 번지는 물자국.',p:'bright'},
+    {e:'🌬️',t:'봄바람에 이는 잔물결',d:'살랑이는 바람에 가볍게 반짝이는 작은 물비늘.',p:'bright'},
+    {e:'🌋',t:'화산 폭발의 충격파',d:'순간적으로 터져 나가는 강력하고 빠른 진동.',p:'fire'},
+    {e:'🛁',t:'욕조에서 첨벙이는 물',d:'아이가 물장구치며 만드는 어수선하고 빠른 물결.',p:'bright'},
+    {e:'🌌',t:'먼 별에서 온 신호',d:'아주 멀리서 규칙적으로 도착하는 신비로운 전파.',p:'night'},
+    {e:'❄️',t:'얼어붙기 직전의 연못',d:'추위 속에 점점 느려지며 잦아드는 마지막 물결.',p:'ice'}
+  ];
+  let sIdx=-1, curPal='dawn';
+  function loadScene(i,custom){
+    if(custom){$('sStage').textContent='우리가 정한 장면';$('sEmoji').textContent='✏️';$('sTitle').textContent=custom;$('sDesc').textContent='모둠이 직접 상상한 장면입니다.';sIdx=-1;curPal='bright';}
+    else{sIdx=i;const s=scenes[i];$('sStage').textContent='SCENE #'+(i+1);$('sEmoji').textContent=s.e;$('sTitle').textContent=s.t;$('sDesc').textContent=s.d;curPal=s.p;}
+    $('dA').value=20;$('dL').value=60;$('dF').value=0.8;syncDir();
+    ['rSit','rAmp','rWave','rMood'].forEach(id=>$(id).value='');$('warn').classList.remove('show');
+  }
+  function syncDir(){$('vA').textContent=$('dA').value+' cm';$('vL').textContent=$('dL').value+' cm';$('vF').textContent=(+$('dF').value).toFixed(1)+' Hz';}
+  ['dA','dL','dF'].forEach(id=>$(id).oninput=syncDir);
+  $('sceneBtn').onclick=()=>{let i;do{i=Math.floor(Math.random()*scenes.length);}while(i===sIdx&&scenes.length>1);loadScene(i);};
+  $('customBtn').onclick=()=>{const v=$('customScene').value.trim();if(v){loadScene(null,v);$('customScene').value='';}};
+  $('customScene').addEventListener('keydown',e=>{if(e.key==='Enter')$('customBtn').click();});
+
+  /* scene image generation */
+  function makeSceneImage(A,L,palKey){
+    const pal=PAL[palKey]||PAL.bright, W=720,H=300;
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+    const sky=c.createLinearGradient(0,0,0,H);sky.addColorStop(0,pal.sky[0]);sky.addColorStop(1,pal.sky[1]);c.fillStyle=sky;c.fillRect(0,0,W,H);
+    if(pal.stars){c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<70;i++){const x=Math.random()*W,y=Math.random()*H*0.5,r=Math.random()*1.4+0.3;c.beginPath();c.arc(x,y,r,0,7);c.fill();}}
+    if(pal.orb){c.beginPath();c.arc(W*0.78,pal.orbY,30,0,7);c.fillStyle=pal.orb;c.globalAlpha=.92;c.fill();c.globalAlpha=1;}
+    const base=H*0.56, pxA=1.5, pxL=5, k=2*Math.PI/(L*pxL);
+    const yOf=x=>base-A*pxA*Math.sin(k*x);
+    c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=3)c.lineTo(x,yOf(x));c.lineTo(W,H);c.closePath();
+    const wat=c.createLinearGradient(0,base-70,0,H);wat.addColorStop(0,pal.water[0]);wat.addColorStop(1,pal.water[1]);c.fillStyle=wat;c.fill();
+    c.beginPath();for(let x=0;x<=W;x+=3){const y=yOf(x);x===0?c.moveTo(x,y):c.lineTo(x,y);}c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.6)';c.stroke();
+    return cv.toDataURL('image/png');
+  }
+
+  /* journal */
+  let entries=[];
+  function escapeHtml(s){return (s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+  function render(){
+    const box=$('entries');$('jcount').textContent='기록 '+entries.length+'건';
+    if(!entries.length){box.innerHTML='<div class="empty">아직 기록이 없습니다. 장면을 연출하고 “📓 연출일지에 기록”을 눌러 보세요.</div>';return;}
+    box.innerHTML=entries.map((en,i)=>`<div class="entry">
+      <div class="et"><span class="no">${i+1}</span>${en.emoji} ${escapeHtml(en.title)}<button class="del" data-i="${i}">✕ 삭제</button></div>
+      <div class="vals"><span class="chip">진폭<b>${en.A} cm</b></span><span class="chip">파장 λ<b>${en.L} cm</b></span><span class="chip">진동수 f<b>${en.F} Hz</b></span><span class="chip">주기 T<b>${(1/en.F).toFixed(2)} s</b></span></div>
+      <img class="sceneimg" src="${en.img}" alt="연출된 장면">
+      <div class="rrow"><span class="rk">장면 상황</span><span class="rv">${escapeHtml(en.sit)}</span></div>
+      <div class="rrow"><span class="rk">진폭 의도</span><span class="rv">${escapeHtml(en.amp)}</span></div>
+      <div class="rrow"><span class="rk">파장·진동수</span><span class="rv">${escapeHtml(en.wave)}</span></div>
+      ${en.mood?`<div class="rrow"><span class="rk">분위기</span><span class="rv">${escapeHtml(en.mood)}</span></div>`:''}
+    </div>`).join('');
+    box.querySelectorAll('.del').forEach(b=>b.onclick=()=>{entries.splice(+b.dataset.i,1);render();});
+  }
+  $('recBtn').onclick=()=>{
+    const sit=$('rSit').value.trim(),ampR=$('rAmp').value.trim(),waveR=$('rWave').value.trim(),mood=$('rMood').value.trim();
+    if(!sit||!ampR||!waveR){$('warn').classList.add('show');( !sit?$('rSit'):!ampR?$('rAmp'):$('rWave')).focus();return;}
+    $('warn').classList.remove('show');
+    const A=+$('dA').value,L=+$('dL').value,F=(+$('dF').value).toFixed(1);
+    const img=makeSceneImage(A,L,curPal);
+    entries.push({emoji:$('sEmoji').textContent,title:$('sTitle').textContent,A,L,F,sit,amp:ampR,wave:waveR,mood,img});
+    render();
+    const to=$('toast');to.classList.add('show');setTimeout(()=>to.classList.remove('show'),1600);
+    let i;do{i=Math.floor(Math.random()*scenes.length);}while(i===sIdx&&scenes.length>1);loadScene(i);
+  };
+  $('clearBtn').onclick=()=>{if(entries.length&&confirm('연출일지를 모두 지울까요?')){entries=[];render();}};
+
+  /* preview animation */
+  const pc=$('prev'),pctx=pc.getContext('2d'),PW=880,PH=170,pmid=PH/2,pxA=1.3,pxL=6;
+  let pt0=performance.now();
+  function drawPrev(){
+    if($('dirPane').style.display==='none'){requestAnimationFrame(drawPrev);return;}
+    const A=+$('dA').value,L=+$('dL').value,f=+$('dF').value,tm=(performance.now()-pt0)/1000;
+    pctx.clearRect(0,0,PW,PH);
+    pctx.strokeStyle='rgba(141,166,192,.4)';pctx.setLineDash([6,6]);pctx.lineWidth=1.3;pctx.beginPath();pctx.moveTo(0,pmid);pctx.lineTo(PW,pmid);pctx.stroke();pctx.setLineDash([]);
+    const k=2*Math.PI/(L*pxL),w=2*Math.PI*f, yy=x=>pmid-A*pxA*Math.sin(k*x-w*tm);
+    pctx.beginPath();for(let x=0;x<=PW;x+=2){const y=yy(x);x===0?pctx.moveTo(x,y):pctx.lineTo(x,y);}
+    pctx.lineWidth=4;pctx.strokeStyle='#34e0d0';pctx.shadowColor='rgba(52,224,208,.5)';pctx.shadowBlur=12;pctx.stroke();pctx.shadowBlur=0;
+    const px=PW*0.5,py=yy(px);pctx.beginPath();pctx.arc(px,py,7,0,7);pctx.fillStyle='#ff5d5d';pctx.fill();pctx.lineWidth=2;pctx.strokeStyle='#fff';pctx.stroke();
+    requestAnimationFrame(drawPrev);
+  }
+
+  /* tabs */
+  document.querySelectorAll('.tab').forEach(tb=>tb.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));tb.classList.add('active');
+    const m=tb.dataset.mode;$('quizPane').style.display=m==='quiz'?'block':'none';$('dirPane').style.display=m==='dir'?'block':'none';
+  });
+
+  newProblem(); loadScene(0); render(); drawPrev();
+})();
+</script>
+</body>
+</html>
